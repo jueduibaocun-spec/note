@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Leafly</title>
+    <style>
+      :root {
+        --bg: #eceff2;
+        --chrome: #ffffff;
+        --chrome-2: #f4f6f8;
+        --ink: #2a2d31;
+        --muted: #6d747c;
+        --border: #d7dce1;
+        --accent: #2f6fb2;
+        --accent-ink: #ffffff;
+        --paper: #fffef9;
+        --danger: #c62f3b;
+        --lh: 34px;
+        --line-color: #a9c4de;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141619;
+          --chrome: #202329;
+          --chrome-2: #262a30;
+          --ink: #e9ebee;
+          --muted: #9aa1a9;
+          --border: #363c44;
+          --accent: #5f97cc;
+          --paper: #fffef9;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      button, select, input { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+
+      .app { display: flex; flex-direction: column; height: 100dvh; }
+
+      /* ---------- bars ---------- */
+      .bar {
+        background: var(--chrome);
+        border-bottom: 1px solid var(--border);
+        padding: 6px 10px;
+        display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      }
+      .bar-pages { border-bottom: none; border-top: 1px solid var(--border); justify-content: center; }
+      .btn {
+        min-height: 36px; padding: 6px 12px;
+        border: 1px solid var(--border); border-radius: 8px;
+        background: var(--chrome-2); color: var(--ink);
+        font-size: 14px; line-height: 1.2; white-space: nowrap;
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.danger-armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .btn.redsheet.on { background: #e0332e; border-color: #e0332e; color: #fff; }
+      .btn.recording { background: var(--danger); border-color: var(--danger); color: #fff; animation: recpulse 1.4s ease-in-out infinite; }
+      @keyframes recpulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+      @media (prefers-reduced-motion: reduce) { .btn.recording { animation: none; } }
+      .btn.icon { padding: 6px 10px; font-size: 16px; }
+      .sep { width: 1px; align-self: stretch; background: var(--border); margin: 2px 2px; }
+      .group-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+      /* notebook tabs */
+      .nb-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex: 1 1 auto; min-width: 0; }
+      .nb-tab {
+        min-height: 36px; max-width: 180px; padding: 6px 14px;
+        border: 1px solid var(--border); border-radius: 999px;
+        background: var(--chrome-2); font-size: 14px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .nb-tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+      .nb-form {
+        background: var(--chrome); border-bottom: 1px solid var(--border);
+        padding: 8px 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+      }
+      .nb-form[hidden] { display: none; }
+      .nb-form input[type="text"] {
+        min-height: 36px; flex: 1 1 180px; padding: 6px 10px;
+        border: 1px solid var(--border); border-radius: 8px; background: var(--chrome-2);
+        font-size: 16px;
+      }
+
+      /* segmented mode switch */
+      .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+      .seg button {
+        min-height: 36px; padding: 6px 14px; border: none; background: var(--chrome-2);
+        font-size: 14px; color: var(--ink);
+      }
+      .seg button + button { border-left: 1px solid var(--border); }
+      .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+      /* color swatches */
+      .swatches { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+      .sw {
+        width: 36px; height: 36px; border-radius: 50%;
+        border: 2px solid transparent; padding: 0; background: none;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .sw i { width: 24px; height: 24px; border-radius: 50%; display: block; border: 1px solid rgba(0,0,0,.18); }
+      .sw.sel { border-color: var(--accent); }
+      .sw-line i { border-radius: 4px; height: 10px; width: 24px; }
+      input[type="color"] {
+        width: 36px; height: 36px; padding: 2px; border: 1px solid var(--border);
+        border-radius: 8px; background: var(--chrome-2); cursor: pointer;
+      }
+      input[type="range"] { min-height: 36px; width: 110px; accent-color: var(--accent); }
+      .size-preview { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 36px; }
+      .size-preview i { display: block; border-radius: 50%; background: var(--ink); }
+
+      /* ---------- stage & paper ---------- */
+      .stage { flex: 1 1 auto; overflow: auto; padding: 14px 10px 20px; display: flex; justify-content: center; align-items: flex-start; }
+      .paper {
+        position: relative; flex: 0 0 auto;
+        width: min(94vw, 720px);
+        aspect-ratio: 1 / 1.32;
+        background-color: var(--paper);
+        background-image: repeating-linear-gradient(to bottom,
+          transparent 0, transparent calc(var(--lh) - 1px),
+          var(--line-color) calc(var(--lh) - 1px), var(--line-color) var(--lh));
+        background-position: 0 6px;
+        border-radius: 3px;
+        box-shadow: 0 1px 2px rgba(20,24,28,.18), 0 10px 30px rgba(20,24,28,.16);
+        overflow: hidden;
+      }
+      .paper textarea, .paper .text-view {
+        position: absolute; inset: 0; z-index: 1;
+        width: 100%; height: 100%;
+        padding: 9px 16px 12px;
+        font-family: inherit;
+        font-size: 17px; line-height: var(--lh);
+        letter-spacing: .01em;
+        white-space: pre-wrap; word-break: break-word; overflow: hidden;
+      }
+      .paper textarea {
+        border: none; outline: none; resize: none; background: transparent;
+      }
+      .paper .text-view { pointer-events: none; }
+      body.mode-pen .paper textarea { display: none; }
+      body.mode-text .paper .text-view { display: none; }
+      #attachLayer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+      #drawLayer { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; touch-action: none; }
+      #veil {
+        position: absolute; inset: 0; z-index: 4; pointer-events: none;
+        background: rgba(255, 38, 30, .07); display: none;
+      }
+      .paper.sheet-on #veil { display: block; }
+      body.mode-text #drawLayer { pointer-events: none; }
+      body.mode-pen textarea { pointer-events: none; }
+      body.mode-pen #attachLayer { pointer-events: none; }
+      body.mode-pen .att { pointer-events: none; }
+
+      /* attachments */
+      .att {
+        position: absolute; border-radius: 4px; touch-action: none; pointer-events: auto;
+      }
+      .att img { display: block; width: 100%; height: auto; border-radius: 4px; pointer-events: none; }
+      .att.file {
+        background: #fdf6df; border: 1px solid #d9c98a; color: #4c431a;
+        padding: 10px 12px; font-size: 13px; line-height: 1.45; max-width: 70%;
+        word-break: break-all; box-shadow: 0 1px 3px rgba(20,24,28,.15);
+      }
+      .att.file .fname { font-weight: 600; display: block; }
+      .att.file .fsize { color: #8a7c46; font-size: 12px; }
+      .att.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .att .att-del, .att .att-resize {
+        display: none; position: absolute; z-index: 5;
+        align-items: center; justify-content: center;
+        border: 1px solid var(--border); background: var(--chrome); color: var(--ink);
+      }
+      .att.selected .att-del, .att.selected .att-resize { display: inline-flex; }
+      .att .att-del {
+        top: -16px; right: -16px; width: 32px; height: 32px; min-height: 32px;
+        border-radius: 50%; font-size: 15px; line-height: 1; padding: 0;
+        background: var(--danger); border-color: var(--danger); color: #fff;
+      }
+      .att .att-resize {
+        bottom: -14px; right: -14px; width: 30px; height: 30px; min-height: 30px;
+        border-radius: 50%; font-size: 13px; padding: 0; cursor: nwse-resize;
+      }
+
+      .page-info { font-size: 14px; color: var(--muted); min-width: 74px; text-align: center; }
+      .save-info { font-size: 12px; color: var(--muted); white-space: nowrap; }
+      .save-info.error { color: var(--danger); }
+      .tools-pen[hidden], .tools-text-note[hidden] { display: none; }
+
+      /* ---------- collapsible tool panels ---------- */
+      .btn .dot {
+        display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+        border: 1px solid rgba(0,0,0,.25); vertical-align: -2px; margin-right: 6px;
+        background: #2b2b2b;
+      }
+      .btn .dot-line { border-radius: 3px; height: 8px; vertical-align: 1px; }
+      .btn .chev { font-size: 11px; color: var(--muted); margin-left: 2px; }
+      .btn.on .chev { color: var(--accent-ink); }
+      .panel {
+        background: var(--chrome); border-bottom: 1px solid var(--border);
+        padding: 8px 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      }
+      .panel[hidden] { display: none; }
+      .panel .panel-note { font-size: 12px; color: var(--muted); }
+      .panel .spacer { flex: 1 1 auto; }
+      .zoom-info { font-size: 13px; color: var(--muted); min-width: 44px; text-align: center; white-space: nowrap; }
+      .zoom-hint { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+      /* ---------- pinch zoom wrapper ---------- */
+      .stage { overscroll-behavior: contain; justify-content: flex-start; }
+      .zoom-wrap { position: relative; flex: 0 0 auto; margin: 0 auto; }
+      .paper { transform-origin: 0 0; touch-action: none; }
+
+      @media (max-width: 560px) {
+        :root { --lh: 32px; }
+        .stage { padding: 10px 6px 16px; }
+        .paper { width: 96vw; }
+        .paper textarea, .paper .text-view { padding: 8px 12px 10px; font-size: 16px; }
+        input[type="range"] { width: 84px; }
+        .group-label { display: none; }
+      }
+    </style>
+  </head>
+  <body class="mode-pen">
+    <div class="app">
+
+      <!-- notebooks -->
+      <div class="bar">
+        <div class="nb-tabs" id="nbTabs"></div>
+        <button class="btn" id="nbAddBtn" type="button">＋ ノート</button>
+        <button class="btn" id="nbDelBtn" type="button">ノートを削除</button>
+      </div>
+      <div class="nb-form" id="nbForm" hidden>
+        <input type="text" id="nbName" placeholder="ノートの名前（空欄なら自動）" maxlength="30" />
+        <button class="btn primary" id="nbCreateBtn" type="button">作る</button>
+        <button class="btn" id="nbCancelBtn" type="button">やめる</button>
+      </div>
+
+      <!-- tools (compact: settings open only when selected) -->
+      <div class="bar bar-tools">
+        <div class="seg" role="group" aria-label="入力方法">
+          <button type="button" id="modePenBtn" class="on">✒️ ペン</button>
+          <button type="button" id="modeTextBtn">テキスト</button>
+        </div>
+
+        <button class="btn" id="penPanelBtn" type="button" aria-expanded="false"><span class="dot" id="penDot"></span>ペン設定<span class="chev">▾</span></button>
+        <button class="btn" id="eraserBtnMain" type="button">消しゴム</button>
+        <button class="btn" id="linePanelBtn" type="button" aria-expanded="false"><span class="dot dot-line" id="lineDot"></span>罫線<span class="chev">▾</span></button>
+
+        <button class="btn" id="attachBtn" type="button">ファイルを貼る</button>
+        <button class="btn" id="voiceBtn" type="button">🎙 文字起こし</button>
+        <input type="file" id="fileInput" hidden multiple />
+        <button class="btn redsheet" id="sheetBtn" type="button">赤シート OFF</button>
+        <span class="zoom-hint group-label">紙は二本指で広げると拡大できます</span>
+      </div>
+
+      <!-- pen / color panel (hidden until selected) -->
+      <div class="panel" id="penPanel" hidden>
+        <span class="group-label" id="penPanelLabel">ペンの色</span>
+        <span class="swatches" id="penColors"></span>
+        <input type="color" id="penCustom" value="#7c4dc4" title="好きな色を選ぶ" />
+
+        <span class="tools-pen" id="penTools">
+          <span class="sep" style="display:inline-block;height:24px;vertical-align:middle;"></span>
+          <span class="group-label">太さ</span>
+          <input type="range" id="penSize" min="1" max="14" step="1" value="3" />
+          <span class="size-preview"><i id="sizeDot"></i></span>
+          <button class="btn" id="eraserBtn" type="button">消しゴム</button>
+          <button class="btn" id="undoBtn" type="button">1本もどす</button>
+        </span>
+        <span class="panel-note" id="textColorNote" hidden>選んだ色が文字の色になります</span>
+        <span class="spacer"></span>
+        <button class="btn" id="penPanelClose" type="button">閉じる</button>
+      </div>
+
+      <!-- ruled-line panel (hidden until selected) -->
+      <div class="panel" id="linePanel" hidden>
+        <span class="group-label">罫線の色</span>
+        <span class="swatches" id="lineColors"></span>
+        <input type="color" id="lineCustom" value="#a9c4de" title="罫線の色を選ぶ" />
+        <span class="spacer"></span>
+        <button class="btn" id="linePanelClose" type="button">閉じる</button>
+      </div>
+
+      <!-- voice transcription panel (shown while dictating) -->
+      <div class="panel" id="voicePanel" hidden>
+        <span class="group-label">文字起こし</span>
+        <span class="panel-note" id="voiceStatus">聞き取り中… 話すと、このページの文字として入ります</span>
+        <span class="spacer"></span>
+        <button class="btn" id="voiceStopBtn" type="button">■ 止める</button>
+      </div>
+
+      <!-- paper -->
+      <main class="stage" id="stage">
+        <div class="zoom-wrap" id="zoomWrap">
+          <div class="paper" id="paper">
+            <textarea id="textLayer" placeholder="ここに打てます" aria-label="テキスト入力"></textarea>
+            <div class="text-view" id="textView" aria-hidden="true"></div>
+            <div id="attachLayer"></div>
+            <canvas id="drawLayer"></canvas>
+            <div id="veil"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- pages -->
+      <div class="bar bar-pages">
+        <button class="btn icon" id="prevPageBtn" type="button" aria-label="前のページ">◀</button>
+        <span class="page-info" id="pageInfo">1 / 1 ページ</span>
+        <button class="btn icon" id="nextPageBtn" type="button" aria-label="次のページ">▶</button>
+        <span class="sep"></span>
+        <button class="btn primary" id="addPageBtn" type="button">＋ ページを追加</button>
+        <button class="btn" id="delPageBtn" type="button">ページを削除</button>
+        <span class="sep"></span>
+        <button class="btn icon" id="zoomOutBtn" type="button" aria-label="縮小">−</button>
+        <span class="zoom-info" id="zoomInfo">100%</span>
+        <button class="btn icon" id="zoomInBtn" type="button" aria-label="拡大">＋</button>
+        <button class="btn" id="zoomResetBtn" type="button">拡大を戻す</button>
+        <span class="sep"></span>
+        <span class="save-info" id="saveInfo" role="status"></span>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================= state ================= */
+      var PEN_COLORS = ["#2b2b2b", "#e60012", "#1565d8", "#1d9e57", "#f07d12", "#ef5da8"];
+      var LINE_COLORS = ["#a9c4de", "#c9c9c9", "#f0b3c2", "#a9d6b5", "#f5cf9f"];
+
+      function newPage() { return { text: "", textColor: "#2b2b2b", strokes: [], files: [] }; }
+      function newNotebook(name) { return { name: name, pages: [newPage()], current: 0 }; }
+
+      var state = { notebooks: [newNotebook("ノート 1")], nb: 0, nbCount: 1 };
+      var mode = "pen";               // "pen" | "text"
+      var penColor = "#2b2b2b";
+      var penSize = 3;                // css px at draw time, normalized on store
+      var eraserOn = false;
+      var redSheet = false;
+      var selectedAtt = null;         // attachment id or null
+      var fileSeq = 0;
+      var lineColor = "#a9c4de";
+      var zoom = 1;                   // paper pinch zoom (1 = 100%)
+      var pinching = false;
+
+      function nb() { return state.notebooks[state.nb]; }
+      function page() { return nb().pages[nb().current]; }
+
+      /* ================= persistence (localStorage) ================= */
+      var STORAGE_KEY = "ruzurihunoto2.v1";
+      var saveTimer = null;
+      function saveNow() {
+        var info = $("saveInfo");
+        try {
+          var data = {
+            notebooks: state.notebooks, nb: state.nb, nbCount: state.nbCount,
+            lineColor: lineColor, penColor: penColor, penSize: penSize, mode: mode
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          var now = new Date();
+          var mm = now.getMinutes(); if (mm < 10) mm = "0" + mm;
+          info.textContent = "保存しました " + now.getHours() + ":" + mm;
+          info.classList.remove("error");
+        } catch (e) {
+          info.textContent = "保存できませんでした（容量がいっぱいです）";
+          info.classList.add("error");
+        }
+      }
+      function save() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveNow, 250);
+      }
+      function loadSaved() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (!data || !Array.isArray(data.notebooks) || data.notebooks.length === 0) return;
+          data.notebooks.forEach(function (book) {
+            if (typeof book.name !== "string" || !book.name) book.name = "ノート";
+            if (!Array.isArray(book.pages) || book.pages.length === 0) book.pages = [newPage()];
+            book.pages.forEach(function (p) {
+              if (typeof p.text !== "string") p.text = "";
+              if (typeof p.textColor !== "string") p.textColor = "#2b2b2b";
+              if (!Array.isArray(p.strokes)) p.strokes = [];
+              if (!Array.isArray(p.files)) p.files = [];
+              p.files.forEach(function (f) { if (typeof f.id === "number" && f.id > fileSeq) fileSeq = f.id; });
+            });
+            if (typeof book.current !== "number" || book.current < 0 || book.current >= book.pages.length) book.current = 0;
+          });
+          state.notebooks = data.notebooks;
+          state.nb = (typeof data.nb === "number" && data.nb >= 0 && data.nb < data.notebooks.length) ? data.nb : 0;
+          state.nbCount = (typeof data.nbCount === "number" && data.nbCount >= data.notebooks.length) ? data.nbCount : data.notebooks.length;
+          if (typeof data.lineColor === "string") lineColor = data.lineColor;
+          if (typeof data.penColor === "string") penColor = data.penColor;
+          if (typeof data.penSize === "number") penSize = Math.max(1, Math.min(14, data.penSize));
+          if (data.mode === "text" || data.mode === "pen") mode = data.mode;
+        } catch (e) { /* 保存データが読めなければ初期状態で始める */ }
+      }
+
+      /* ================= elements ================= */
+      function $(id) { return document.getElementById(id); }
+      var paperEl = $("paper"), canvas = $("drawLayer"), ctx = canvas.getContext("2d");
+      var textEl = $("textLayer"), textView = $("textView"), attachLayer = $("attachLayer");
+      var stageEl = $("stage"), zoomWrap = $("zoomWrap");
+
+      /* ================= color helpers ================= */
+      function hexToRgb(hex) {
+        var h = hex.replace("#", "");
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        var n = parseInt(h, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+      function isRed(hex) {
+        var c = hexToRgb(hex);
+        return c.r >= 150 && c.g <= 125 && c.b <= 125 && (c.r - c.g) >= 55;
+      }
+
+      /* ================= notebooks ================= */
+      function renderTabs() {
+        var wrap = $("nbTabs");
+        wrap.innerHTML = "";
+        state.notebooks.forEach(function (book, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "nb-tab" + (i === state.nb ? " active" : "");
+          b.textContent = book.name;
+          b.addEventListener("click", function () {
+            if (state.nb === i) return;
+            state.nb = i; selectedAtt = null;
+            renderTabs(); loadPage();
+          });
+          wrap.appendChild(b);
+        });
+      }
+      $("nbAddBtn").addEventListener("click", function () {
+        $("nbForm").hidden = false;
+        $("nbName").value = "";
+        $("nbName").focus();
+      });
+      $("nbCancelBtn").addEventListener("click", function () { $("nbForm").hidden = true; });
+      $("nbCreateBtn").addEventListener("click", createNotebook);
+      $("nbName").addEventListener("keydown", function (e) { if (e.key === "Enter") createNotebook(); });
+      function createNotebook() {
+        var name = $("nbName").value.trim();
+        state.nbCount += 1;
+        if (!name) name = "ノート " + state.nbCount;
+        state.notebooks.push(newNotebook(name));
+        state.nb = state.notebooks.length - 1;
+        $("nbForm").hidden = true;
+        selectedAtt = null;
+        renderTabs(); loadPage();
+      }
+      var nbDelArmed = false, nbDelTimer = null;
+      $("nbDelBtn").addEventListener("click", function () {
+        var btn = $("nbDelBtn");
+        if (!nbDelArmed) {
+          nbDelArmed = true;
+          btn.textContent = "本当に削除する？";
+          btn.classList.add("danger-armed");
+          nbDelTimer = setTimeout(function () { disarmNbDel(); }, 3000);
+          return;
+        }
+        disarmNbDel();
+        state.notebooks.splice(state.nb, 1);
+        if (state.notebooks.length === 0) { state.nbCount += 1; state.notebooks.push(newNotebook("ノート " + state.nbCount)); }
+        state.nb = Math.min(state.nb, state.notebooks.length - 1);
+        selectedAtt = null;
+        renderTabs(); loadPage();
+      });
+      function disarmNbDel() {
+        nbDelArmed = false;
+        clearTimeout(nbDelTimer);
+        var btn = $("nbDelBtn");
+        btn.textContent = "ノートを削除";
+        btn.classList.remove("danger-armed");
+      }
+
+      /* ================= pages ================= */
+      function loadPage() {
+        if (recogOn) stopVoice();   // ページやノートを切り替えたら聞き取りは止める
+        var p = page();
+        textEl.value = p.text;
+        textView.textContent = p.text;
+        applyTextColor();
+        selectedAtt = null;
+        renderAttachments();
+        drawCanvas();
+        $("pageInfo").textContent = (nb().current + 1) + " / " + nb().pages.length + " ページ";
+        save();
+      }
+      $("addPageBtn").addEventListener("click", function () {
+        nb().pages.push(newPage());
+        nb().current = nb().pages.length - 1;
+        selectedAtt = null;
+        loadPage();
+      });
+      $("prevPageBtn").addEventListener("click", function () {
+        if (nb().current > 0) { nb().current -= 1; selectedAtt = null; loadPage(); }
+      });
+      $("nextPageBtn").addEventListener("click", function () {
+        if (nb().current < nb().pages.length - 1) { nb().current += 1; selectedAtt = null; loadPage(); }
+      });
+      var pgDelArmed = false, pgDelTimer = null;
+      $("delPageBtn").addEventListener("click", function () {
+        var btn = $("delPageBtn");
+        if (!pgDelArmed) {
+          pgDelArmed = true;
+          btn.textContent = "本当に削除する？";
+          btn.classList.add("danger-armed");
+          pgDelTimer = setTimeout(function () { disarmPgDel(); }, 3000);
+          return;
+        }
+        disarmPgDel();
+        nb().pages.splice(nb().current, 1);
+        if (nb().pages.length === 0) nb().pages.push(newPage());
+        nb().current = Math.min(nb().current, nb().pages.length - 1);
+        selectedAtt = null;
+        loadPage();
+      });
+      function disarmPgDel() {
+        pgDelArmed = false;
+        clearTimeout(pgDelTimer);
+        var btn = $("delPageBtn");
+        btn.textContent = "ページを削除";
+        btn.classList.remove("danger-armed");
+      }
+
+      /* ================= collapsible panels ================= */
+      var openPanelName = null;   // "pen" | "line" | "voice" | null
+      function openPanel(name) {
+        openPanelName = name;
+        $("penPanel").hidden = (name !== "pen");
+        $("linePanel").hidden = (name !== "line");
+        $("voicePanel").hidden = (name !== "voice");
+        $("penPanelBtn").classList.toggle("on", name === "pen");
+        $("linePanelBtn").classList.toggle("on", name === "line");
+        $("penPanelBtn").setAttribute("aria-expanded", name === "pen" ? "true" : "false");
+        $("linePanelBtn").setAttribute("aria-expanded", name === "line" ? "true" : "false");
+      }
+      function closePanels() { if (openPanelName) openPanel(null); }
+      function togglePanel(name) { openPanel(openPanelName === name ? null : name); }
+      $("penPanelBtn").addEventListener("click", function () { togglePanel("pen"); });
+      $("linePanelBtn").addEventListener("click", function () { togglePanel("line"); });
+      $("penPanelClose").addEventListener("click", closePanels);
+      $("linePanelClose").addEventListener("click", closePanels);
+      function syncDots() {
+        $("penDot").style.background = (mode === "text") ? page().textColor : penColor;
+        $("lineDot").style.background = lineColor;
+      }
+
+      /* ================= mode ================= */
+      function setMode(m, noFocus) {
+        mode = m;
+        document.body.classList.toggle("mode-pen", m === "pen");
+        document.body.classList.toggle("mode-text", m === "text");
+        $("modePenBtn").classList.toggle("on", m === "pen");
+        $("modeTextBtn").classList.toggle("on", m === "text");
+        $("penTools").hidden = (m !== "pen");
+        $("textColorNote").hidden = (m !== "text");
+        $("penPanelLabel").textContent = (m === "text") ? "文字の色" : "ペンの色";
+        if (m === "text") { setEraser(false); if (!noFocus) textEl.focus(); }
+        syncDots();
+        save();
+      }
+      $("modePenBtn").addEventListener("click", function () {
+        if (mode === "pen" && openPanelName === "pen") { closePanels(); return; }
+        setEraser(false);   // 「ペン」に戻すと消しゴムも解除
+        setMode("pen");
+        openPanel("pen");   // ペンを選んだら設定が出る
+      });
+      $("modeTextBtn").addEventListener("click", function () {
+        if (mode === "text" && openPanelName === "pen") { closePanels(); return; }
+        setMode("text");
+        openPanel("pen");   // 文字の色もここで選ぶ
+      });
+
+      /* ================= colors ================= */
+      function buildSwatches(containerId, colors, isLine, onPick) {
+        var wrap = $(containerId);
+        colors.forEach(function (c) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "sw" + (isLine ? " sw-line" : "");
+          b.dataset.color = c;
+          b.setAttribute("aria-label", "色 " + c);
+          var i = document.createElement("i");
+          i.style.background = c;
+          b.appendChild(i);
+          b.addEventListener("click", function () { onPick(c); markSwatches(); });
+          wrap.appendChild(b);
+        });
+      }
+      function markSwatches() {
+        var pens = $("penColors").querySelectorAll(".sw");
+        pens.forEach(function (b) { b.classList.toggle("sel", b.dataset.color.toLowerCase() === penColor.toLowerCase()); });
+        var lines = $("lineColors").querySelectorAll(".sw");
+        var cur = getComputedStyle(document.documentElement).getPropertyValue("--line-color").trim();
+        lines.forEach(function (b) { b.classList.toggle("sel", b.dataset.color.toLowerCase() === cur.toLowerCase()); });
+      }
+      function pickPenColor(c) {
+        penColor = c;
+        if (mode === "text") { page().textColor = c; applyTextColor(); }
+        syncDots();
+        save();
+      }
+      buildSwatches("penColors", PEN_COLORS, false, pickPenColor);
+      buildSwatches("lineColors", LINE_COLORS, true, function (c) {
+        lineColor = c;
+        document.documentElement.style.setProperty("--line-color", c);
+        $("lineCustom").value = c;
+        syncDots();
+        save();
+      });
+      $("penCustom").addEventListener("input", function () { pickPenColor(this.value); markSwatches(); });
+      $("lineCustom").addEventListener("input", function () {
+        lineColor = this.value;
+        document.documentElement.style.setProperty("--line-color", this.value);
+        markSwatches();
+        syncDots();
+        save();
+      });
+
+      /* ================= text ================= */
+      function applyTextColor() {
+        var c = page().textColor;
+        var hide = redSheet && isRed(c);
+        textEl.style.color = hide ? "transparent" : c;
+        textEl.style.caretColor = hide ? "transparent" : c;
+        textView.style.color = hide ? "transparent" : c;
+        var pens = $("penColors").querySelectorAll(".sw");
+        pens.forEach(function (b) { b.classList.toggle("sel", mode === "text" && b.dataset.color.toLowerCase() === c.toLowerCase()); });
+        if (mode === "pen") markSwatches();
+        syncDots();
+      }
+      textEl.addEventListener("input", function () { page().text = textEl.value; textView.textContent = textEl.value; save(); });
+      textEl.addEventListener("pointerdown", function () { selectAtt(null); });
+
+      /* ================= pen size / eraser / undo ================= */
+      function syncSizeDot() {
+        var d = $("sizeDot");
+        d.style.width = penSize + "px";
+        d.style.height = penSize + "px";
+      }
+      $("penSize").addEventListener("input", function () { penSize = parseInt(this.value, 10); syncSizeDot(); save(); });
+      /* 消しゴムは普段のバーとペン設定パネルの両方から1タップで切り替え（状態は連動） */
+      function setEraser(on) {
+        eraserOn = on;
+        $("eraserBtn").classList.toggle("on", on);
+        $("eraserBtnMain").classList.toggle("on", on);
+      }
+      function toggleEraser() {
+        if (mode !== "pen") setMode("pen", true);   // テキスト中でも押せばすぐ消せる
+        setEraser(!eraserOn);
+      }
+      $("eraserBtn").addEventListener("click", toggleEraser);
+      $("eraserBtnMain").addEventListener("click", toggleEraser);
+      $("undoBtn").addEventListener("click", function () {
+        page().strokes.pop();
+        drawCanvas();
+        save();
+      });
+
+      /* ================= canvas drawing ================= */
+      function fitCanvas() {
+        var s = paperSize();   // layout size (zoom transform does not affect it)
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(s.w * dpr);
+        canvas.height = Math.round(s.h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawCanvas();
+      }
+      function paperSize() {
+        return { w: paperEl.offsetWidth, h: paperEl.offsetHeight };
+      }
+      function drawCanvas() {
+        var s = paperSize();
+        ctx.clearRect(0, 0, s.w, s.h);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        page().strokes.forEach(function (st) {
+          if (redSheet && isRed(st.color)) return;   // 赤シート: 赤い線は隠す
+          if (st.points.length === 0) return;
+          ctx.strokeStyle = st.color;
+          ctx.lineWidth = Math.max(1, st.w * s.w);
+          ctx.beginPath();
+          var p0 = st.points[0];
+          ctx.moveTo(p0.x * s.w, p0.y * s.h);
+          if (st.points.length === 1) {
+            ctx.lineTo(p0.x * s.w + 0.01, p0.y * s.h + 0.01);
+          } else {
+            for (var i = 1; i < st.points.length - 1; i++) {
+              var xc = (st.points[i].x + st.points[i + 1].x) / 2 * s.w;
+              var yc = (st.points[i].y + st.points[i + 1].y) / 2 * s.h;
+              ctx.quadraticCurveTo(st.points[i].x * s.w, st.points[i].y * s.h, xc, yc);
+            }
+            var last = st.points[st.points.length - 1];
+            ctx.lineTo(last.x * s.w, last.y * s.h);
+          }
+          ctx.stroke();
+        });
+      }
+
+      var drawing = null;   // current stroke being drawn
+      function eventPoint(e) {
+        var r = paperEl.getBoundingClientRect();   // includes zoom scale
+        var s = paperSize();                        // layout (unscaled) size
+        var nx = (e.clientX - r.left) / r.width;
+        var ny = (e.clientY - r.top) / r.height;
+        // x/y: normalized 0..1 (zoom-proof). lx/ly: layout px for eraser math.
+        return { x: nx, y: ny, lx: nx * s.w, ly: ny * s.h };
+      }
+      function distToSegment(px, py, x1, y1, x2, y2) {
+        var dx = x2 - x1, dy = y2 - y1;
+        var len2 = dx * dx + dy * dy;
+        var t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+        var cx = x1 + t * dx, cy = y1 + t * dy;
+        return Math.hypot(px - cx, py - cy);
+      }
+      function eraseAt(pt) {
+        var s = paperSize();
+        var radius = Math.max(14, s.w * 0.022);
+        var before = page().strokes.length;
+        page().strokes = page().strokes.filter(function (st) {
+          for (var i = 0; i < st.points.length; i++) {
+            var a = st.points[i];
+            var ax = a.x * s.w, ay = a.y * s.h;
+            if (i > 0) {
+              var b = st.points[i - 1];
+              if (distToSegment(pt.lx, pt.ly, b.x * s.w, b.y * s.h, ax, ay) <= radius) return false;
+            } else if (Math.hypot(pt.lx - ax, pt.ly - ay) <= radius) return false;
+          }
+          return true;
+        });
+        if (page().strokes.length !== before) drawCanvas();
+      }
+      canvas.addEventListener("pointerdown", function (e) {
+        if (mode !== "pen" || pinching) return;
+        e.preventDefault();
+        closePanels();   // 書き始めると設定パネルは閉じて紙を広く使う
+        canvas.setPointerCapture(e.pointerId);
+        var pt = eventPoint(e);
+        if (eraserOn) { eraseAt(pt); drawing = "erase"; return; }
+        drawing = { color: penColor, w: penSize / paperSize().w, points: [{ x: pt.x, y: pt.y }] };
+        page().strokes.push(drawing);
+        drawCanvas();
+      });
+      canvas.addEventListener("pointermove", function (e) {
+        if (!drawing || mode !== "pen" || pinching) return;
+        var pt = eventPoint(e);
+        if (drawing === "erase") { eraseAt(pt); return; }
+        var last = drawing.points[drawing.points.length - 1];
+        if (Math.hypot(pt.x - last.x, pt.y - last.y) < 0.0015) return;
+        drawing.points.push({ x: pt.x, y: pt.y });
+        drawCanvas();
+      });
+      function endStroke() { if (drawing) { drawing = null; save(); } }
+      canvas.addEventListener("pointerup", endStroke);
+      canvas.addEventListener("pointercancel", endStroke);
+
+      /* ================= pinch zoom (二本指) ================= */
+      function applyZoomLayout() {
+        var s = paperSize();
+        zoomWrap.style.width = Math.round(s.w * zoom) + "px";
+        zoomWrap.style.height = Math.round(s.h * zoom) + "px";
+        paperEl.style.transform = "scale(" + zoom + ")";
+        $("zoomInfo").textContent = Math.round(zoom * 100) + "%";
+      }
+      function setZoom(newZoom, anchorX, anchorY) {
+        newZoom = Math.max(1, Math.min(3, newZoom));
+        if (Math.abs(newZoom - zoom) < 0.001) { applyZoomLayout(); return; }
+        var r = paperEl.getBoundingClientRect();
+        var nx = (anchorX - r.left) / r.width;
+        var ny = (anchorY - r.top) / r.height;
+        zoom = newZoom;
+        applyZoomLayout();
+        // 指の下（または画面中央）の場所が動かないようスクロールを合わせる
+        var r2 = paperEl.getBoundingClientRect();
+        stageEl.scrollLeft += Math.round((r2.left + nx * r2.width) - anchorX);
+        stageEl.scrollTop += Math.round((r2.top + ny * r2.height) - anchorY);
+      }
+      function zoomBy(factor) {
+        var sr = stageEl.getBoundingClientRect();
+        setZoom(zoom * factor, sr.left + sr.width / 2, sr.top + sr.height / 2);
+      }
+      $("zoomInBtn").addEventListener("click", function () { zoomBy(1.25); });
+      $("zoomOutBtn").addEventListener("click", function () { zoomBy(0.8); });
+      $("zoomResetBtn").addEventListener("click", function () { zoomBy(1 / zoom); });
+
+      var activePointers = {};
+      var pinchStart = null;
+      function pointerList() {
+        var out = [];
+        for (var k in activePointers) out.push(activePointers[k]);
+        return out;
+      }
+      paperEl.addEventListener("pointerdown", function (e) {
+        activePointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (pointerList().length === 2) {
+          // 二本目が置かれたら描きかけの線は取り消してピンチに切り替える
+          if (drawing && drawing !== "erase") {
+            var st = page().strokes;
+            if (st.length && st[st.length - 1] === drawing) st.pop();
+            drawCanvas();
+          }
+          drawing = null;
+          pinching = true;
+          var pts = pointerList();
+          pinchStart = {
+            dist: Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+            zoom: zoom
+          };
+          closePanels();
+        }
+      }, true);
+      paperEl.addEventListener("pointermove", function (e) {
+        if (!activePointers[e.pointerId]) return;
+        activePointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (pinching && pinchStart && pointerList().length === 2) {
+          e.preventDefault();
+          var pts = pointerList();
+          var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          var midX = (pts[0].x + pts[1].x) / 2;
+          var midY = (pts[0].y + pts[1].y) / 2;
+          setZoom(pinchStart.zoom * dist / pinchStart.dist, midX, midY);
+        }
+      }, true);
+      function endPointer(e) {
+        delete activePointers[e.pointerId];
+        if (pointerList().length < 2) { pinching = false; pinchStart = null; }
+      }
+      paperEl.addEventListener("pointerup", endPointer, true);
+      paperEl.addEventListener("pointercancel", endPointer, true);
+      stageEl.addEventListener("wheel", function (e) {
+        if (!e.ctrlKey) return;   // パソコン: Ctrl+ホイールでも拡大・縮小
+        e.preventDefault();
+        setZoom(zoom * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX, e.clientY);
+      }, { passive: false });
+
+      /* ================= red sheet ================= */
+      $("sheetBtn").addEventListener("click", function () {
+        redSheet = !redSheet;
+        this.classList.toggle("on", redSheet);
+        this.textContent = redSheet ? "赤シート ON" : "赤シート OFF";
+        paperEl.classList.toggle("sheet-on", redSheet);
+        applyTextColor();
+        drawCanvas();
+      });
+
+      /* ================= attachments ================= */
+      $("attachBtn").addEventListener("click", function () { $("fileInput").click(); });
+      $("fileInput").addEventListener("change", function () {
+        var files = Array.prototype.slice.call(this.files || []);
+        this.value = "";
+        files.forEach(function (f, idx) { addFile(f, idx); });
+      });
+      function fmtSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+      function addFile(f, idx) {
+        var item = {
+          id: ++fileSeq,
+          kind: (f.type && f.type.indexOf("image/") === 0) ? "image" : "file",
+          name: f.name, size: fmtSize(f.size), src: null,
+          x: 0.07 + idx * 0.03, y: 0.06 + idx * 0.04, w: 0.45
+        };
+        if (item.kind === "image") {
+          var reader = new FileReader();
+          reader.onload = function () {
+            item.src = reader.result;
+            page().files.push(item);
+            renderAttachments();
+            selectAtt(item.id);
+            save();
+          };
+          reader.readAsDataURL(f);
+        } else {
+          page().files.push(item);
+          renderAttachments();
+          selectAtt(item.id);
+          save();
+        }
+      }
+      function renderAttachments() {
+        attachLayer.innerHTML = "";
+        page().files.forEach(function (item) {
+          var el = document.createElement("div");
+          el.className = "att" + (item.kind === "file" ? " file" : "") + (item.id === selectedAtt ? " selected" : "");
+          el.style.left = (item.x * 100) + "%";
+          el.style.top = (item.y * 100) + "%";
+          el.dataset.id = item.id;
+          if (item.kind === "image") {
+            el.style.width = (item.w * 100) + "%";
+            var img = document.createElement("img");
+            img.src = item.src;
+            img.alt = item.name;
+            img.draggable = false;
+            el.appendChild(img);
+          } else {
+            var nm = document.createElement("span");
+            nm.className = "fname";
+            nm.textContent = item.name;
+            var sz = document.createElement("span");
+            sz.className = "fsize";
+            sz.textContent = item.size;
+            el.appendChild(nm);
+            el.appendChild(sz);
+          }
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "att-del";
+          del.textContent = "×";
+          del.setAttribute("aria-label", "貼ったものを消す");
+          del.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+          del.addEventListener("click", function (e) {
+            e.stopPropagation();
+            page().files = page().files.filter(function (x) { return x.id !== item.id; });
+            if (selectedAtt === item.id) selectedAtt = null;
+            renderAttachments();
+            save();
+          });
+          el.appendChild(del);
+          if (item.kind === "image") {
+            var rs = document.createElement("button");
+            rs.type = "button";
+            rs.className = "att-resize";
+            rs.textContent = "⤢";
+            rs.setAttribute("aria-label", "大きさを変える");
+            rs.addEventListener("pointerdown", function (e) { startResize(e, item, el); });
+            el.appendChild(rs);
+          }
+          el.addEventListener("pointerdown", function (e) { startDrag(e, item, el); });
+          attachLayer.appendChild(el);
+        });
+      }
+      function selectAtt(id) {
+        selectedAtt = id;
+        var els = attachLayer.querySelectorAll(".att");
+        els.forEach(function (el) { el.classList.toggle("selected", parseInt(el.dataset.id, 10) === id); });
+      }
+      function startDrag(e, item, el) {
+        if (mode !== "text") return;
+        if (e.target.classList.contains("att-del") || e.target.classList.contains("att-resize")) return;
+        e.preventDefault();
+        selectAtt(item.id);
+        var s = paperSize();
+        var startX = e.clientX, startY = e.clientY;
+        var ox = item.x, oy = item.y;
+        function move(ev) {
+          if (pinching) return;
+          item.x = Math.max(0, Math.min(0.97, ox + (ev.clientX - startX) / zoom / s.w));
+          item.y = Math.max(0, Math.min(0.97, oy + (ev.clientY - startY) / zoom / s.h));
+          el.style.left = (item.x * 100) + "%";
+          el.style.top = (item.y * 100) + "%";
+        }
+        function up() {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          save();
+        }
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      }
+      function startResize(e, item, el) {
+        if (mode !== "text") return;
+        e.preventDefault();
+        e.stopPropagation();
+        selectAtt(item.id);
+        var s = paperSize();
+        var startX = e.clientX;
+        var ow = item.w;
+        function move(ev) {
+          if (pinching) return;
+          item.w = Math.max(0.12, Math.min(0.96, ow + (ev.clientX - startX) / zoom / s.w));
+          el.style.width = (item.w * 100) + "%";
+        }
+        function up() {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          save();
+        }
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      }
+      paperEl.addEventListener("pointerdown", function (e) {
+        if (e.target === paperEl || e.target === attachLayer) selectAtt(null);
+      });
+
+      /* ================= voice transcription (Web Speech API) ================= */
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      var recog = null;          // active SpeechRecognition instance
+      var recogOn = false;       // user wants dictation running
+      var recogBase = "";        // 確定済みテキスト（今の認識セッションより前）
+      var recogFinal = "";       // finalized transcript of this session
+      var recogRestartTimer = null;  // 自動再開のタイマー
+      var recogFailStreak = 0;   // 結果が返らないまま終わった回数（再開ループ防止）
+      function voiceUI() {
+        var btn = $("voiceBtn");
+        btn.classList.toggle("recording", recogOn);
+        btn.textContent = recogOn ? "● 聞き取り中…（押すと停止）" : "🎙 文字起こし";
+      }
+      function applyDictation(interim) {
+        var txt = recogBase + recogFinal + (interim || "");
+        page().text = txt;
+        textEl.value = txt;
+        textView.textContent = txt;
+      }
+      /* 認識は1回ごとに新しいインスタンスで始める。
+         終わったインスタンスを onend の中でそのまま start() し直すと、
+         2回目以降の発話で結果が返ってこなくなるブラウザがあるため。 */
+      function launchRecognition() {
+        if (!recogOn || !SR) return;
+        var inst = null;
+        try { inst = new SR(); } catch (e) { recogFailStreak += 1; scheduleRestart(); return; }
+        recog = inst;
+        inst.lang = "ja-JP";
+        inst.continuous = true;
+        inst.interimResults = true;
+        var gotResult = false;
+        inst.onresult = function (ev) {
+          if (inst !== recog) return;   // 古い認識の結果は捨てる
+          gotResult = true;
+          recogFailStreak = 0;
+          var finalText = "", interim = "";
+          for (var i = 0; i < ev.results.length; i++) {
+            var r = ev.results[i];
+            if (r.isFinal) finalText += r[0].transcript;
+            else interim += r[0].transcript;
+          }
+          recogFinal = finalText;
+          applyDictation(interim);
+        };
+        inst.onerror = function (ev) {
+          if (inst !== recog) return;
+          if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+            recogOn = false;
+            clearTimeout(recogRestartTimer);
+            openPanel("voice");
+            $("voiceStatus").textContent = "マイクの使用が許可されていません。ブラウザの設定でマイクを許可してください。";
+            $("voiceStopBtn").hidden = true;
+            voiceUI();
+          }
+          /* no-speech / network などは onend の自動再開に任せる */
+        };
+        inst.onend = function () {
+          if (inst !== recog) return;   // すでに新しい認識が始まっている
+          if (!gotResult) recogFailStreak += 1;
+          if (recogOn) {
+            /* Chrome等は一定時間で自動停止する。確定した分だけを土台に
+               積み直し、少し間を空けて新しい認識で聞き取りを続ける */
+            var committed = recogBase + recogFinal;
+            recogBase = committed ? committed.replace(/\s+$/, "") + "\n" : "";
+            recogFinal = "";
+            page().text = committed;
+            textEl.value = committed;
+            textView.textContent = committed;
+            save();
+            scheduleRestart();
+          } else {
+            save();
+          }
+        };
+        try { inst.start(); } catch (e) { recogFailStreak += 1; scheduleRestart(); }
+      }
+      function scheduleRestart() {
+        if (!recogOn) return;
+        clearTimeout(recogRestartTimer);
+        if (recogFailStreak >= 15) {
+          /* 結果が返らないまま再開を繰り返すときは止めて知らせる */
+          recogOn = false;
+          voiceUI();
+          openPanel("voice");
+          $("voiceStatus").textContent = "音声認識が途中で止まってしまいました。もう一度「文字起こし」を押して話してください。";
+          $("voiceStopBtn").hidden = true;
+          save();
+          return;
+        }
+        var delay = Math.min(300 + recogFailStreak * 200, 1800);
+        recogRestartTimer = setTimeout(function () {
+          if (recogOn) launchRecognition();
+        }, delay);
+      }
+      function startVoice() {
+        if (!SR) {
+          openPanel("voice");
+          $("voiceStatus").textContent = "このブラウザでは音声認識が使えません。Chromeで開くと使えます。";
+          $("voiceStopBtn").hidden = true;
+          return;
+        }
+        if (recogOn) { stopVoice(); return; }
+        var cur = page().text;
+        recogBase = cur ? cur.replace(/\s+$/, "") + "\n" : "";
+        recogFinal = "";
+        recogFailStreak = 0;
+        recogOn = true;
+        $("voiceStopBtn").hidden = false;
+        $("voiceStatus").textContent = "聞き取り中… 話すと、このページの文字として入ります";
+        openPanel("voice");
+        voiceUI();
+        launchRecognition();
+      }
+      function stopVoice() {
+        recogOn = false;
+        clearTimeout(recogRestartTimer);
+        if (recog) { try { recog.stop(); } catch (e) { /* 停止済みなら無視 */ } }
+        voiceUI();
+        if (openPanelName === "voice") closePanels();
+        save();
+      }
+      $("voiceBtn").addEventListener("click", startVoice);
+      $("voiceStopBtn").addEventListener("click", stopVoice);
+
+      /* ================= init ================= */
+      window.addEventListener("resize", function () { fitCanvas(); applyZoomLayout(); });
+      window.addEventListener("pagehide", function () {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveNow(); }
+      });
+      loadSaved();
+      document.documentElement.style.setProperty("--line-color", lineColor);
+      $("lineCustom").value = lineColor;
+      $("penSize").value = penSize;
+      $("penCustom").value = penColor;
+      renderTabs();
+      setMode(mode, true);
+      syncSizeDot();
+      markSwatches();
+      loadPage();
+      fitCanvas();
+      applyZoomLayout();
+    </script>
+  </body>
+</html>
